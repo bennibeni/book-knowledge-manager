@@ -47,6 +47,13 @@ function downloadJson(filename, data) {
 
 const STATO_OPTIONS = ["Classificato", "Da verificare"];
 
+// Su Vercel (o qualsiasi hosting serverless) il filesystem non è scrivibile
+// in modo permanente: qui disattiviamo a monte ogni azione di modifica per
+// evitare tentativi di salvataggio confusi o modifiche che sembrano riuscite
+// ma restano solo nella sessione del browser. In locale (npm run dev/start)
+// resta tutto pienamente editabile.
+const IS_READONLY = process.env.NEXT_PUBLIC_IS_VERCEL === "true";
+
 export default function R03Page() {
   const [rows, setRows] = useState(() => ebooksRaw.map(toEditableRow));
   const [query, setQuery] = useState("");
@@ -84,18 +91,21 @@ export default function R03Page() {
   }
 
   function updateRow(id, field, value) {
+    if (IS_READONLY) return;
     setRows((prev) =>
       prev.map((row) => (row.id === id ? { ...row, [field]: value } : row)),
     );
   }
 
   function deleteRow(id, titolo) {
+    if (IS_READONLY) return;
     if (!window.confirm(`Eliminare "${titolo}" (${id}) dalla libreria?`))
       return;
     setRows((prev) => prev.filter((row) => row.id !== id));
   }
 
   function addRow() {
+    if (IS_READONLY) return;
     const empty = emptyBookRow();
     empty.id = nextBookId(rows);
     empty.titolo = "Nuovo libro";
@@ -108,6 +118,7 @@ export default function R03Page() {
   }
 
   async function handleSaveToDisk() {
+    if (IS_READONLY) return;
     setSaving(true);
     setStatus(null);
     try {
@@ -152,6 +163,7 @@ export default function R03Page() {
   }
 
   function handleClearAll() {
+    if (IS_READONLY) return;
     if (rows.length === 0) {
       setStatus({ kind: "error", text: "La libreria è già vuota." });
       return;
@@ -179,46 +191,65 @@ export default function R03Page() {
       {isDemoData(rows) ? (
         <DemoDataBanner command="npm run classify-books" />
       ) : null}
+      {IS_READONLY ? (
+        <div className="r03ReadonlyBanner">
+          🔒 Modalità sola lettura: questa è la versione online, pensata solo
+          per consultare la libreria. Le modifiche (aggiungi, modifica,
+          elimina, salva, svuota) sono disponibili solo eseguendo l&apos;app
+          in locale sul tuo PC, per non rompere la sincronizzazione con
+          GitHub.
+        </div>
+      ) : null}
       <section className="r03Hero">
         <p className="r03Eyebrow">R03 · Operazioni dirette sul JSON</p>
-        <h1>Modifica la libreria direttamente</h1>
+        <h1>
+          {IS_READONLY ? "Consulta la libreria" : "Modifica la libreria direttamente"}
+        </h1>
         <p className="r03Subtitle">
-          {rows.length.toLocaleString("it-IT")} libri in memoria. Le modifiche
-          restano solo in questa pagina finché non le salvi.
+          {rows.length.toLocaleString("it-IT")} libri in memoria.{" "}
+          {IS_READONLY
+            ? "Vista di sola lettura (versione online)."
+            : "Le modifiche restano solo in questa pagina finché non le salvi."}
         </p>
         <div className="r03Actions">
-          <button
-            type="button"
-            className="r03Button r03ButtonPrimary"
-            onClick={addRow}
-          >
-            + Aggiungi libro
-          </button>
+          {!IS_READONLY ? (
+            <button
+              type="button"
+              className="r03Button r03ButtonPrimary"
+              onClick={addRow}
+            >
+              + Aggiungi libro
+            </button>
+          ) : null}
           <button type="button" className="r03Button" onClick={handleExport}>
             ⬇ Esporta JSON
           </button>
-          <button
-            type="button"
-            className="r03Button"
-            onClick={handleSaveToDisk}
-            disabled={saving}
-          >
-            {saving ? "Salvataggio..." : "💾 Salva su disco"}
-          </button>
-          <button
-            type="button"
-            className="r03Button r03ButtonGhost"
-            onClick={handleReload}
-          >
-            ↻ Ricarica da disco
-          </button>
-          <button
-            type="button"
-            className="r03Button r03ButtonDanger"
-            onClick={handleClearAll}
-          >
-            🗑️ Svuota tutto
-          </button>
+          {!IS_READONLY ? (
+            <>
+              <button
+                type="button"
+                className="r03Button"
+                onClick={handleSaveToDisk}
+                disabled={saving}
+              >
+                {saving ? "Salvataggio..." : "💾 Salva su disco"}
+              </button>
+              <button
+                type="button"
+                className="r03Button r03ButtonGhost"
+                onClick={handleReload}
+              >
+                ↻ Ricarica da disco
+              </button>
+              <button
+                type="button"
+                className="r03Button r03ButtonDanger"
+                onClick={handleClearAll}
+              >
+                🗑️ Svuota tutto
+              </button>
+            </>
+          ) : null}
         </div>
         {status ? (
           <p
@@ -229,13 +260,15 @@ export default function R03Page() {
             {status.text}
           </p>
         ) : null}
-        <p className="r03Hint">
-          &quot;Salva su disco&quot; funziona solo quando l&apos;app gira in
-          locale (<code>npm run dev</code> / <code>npm start</code>) su un
-          server Node.js con accesso al filesystem — non su hosting
-          serverless/statico. In quel caso usa &quot;Esporta JSON&quot; e
-          sostituisci il file a mano.
-        </p>
+        {!IS_READONLY ? (
+          <p className="r03Hint">
+            &quot;Salva su disco&quot; funziona solo quando l&apos;app gira in
+            locale (<code>npm run dev</code> / <code>npm start</code>) su un
+            server Node.js con accesso al filesystem — non su hosting
+            serverless/statico. In quel caso usa &quot;Esporta JSON&quot; e
+            sostituisci il file a mano.
+          </p>
+        ) : null}
         <input
           className="r03Search"
           type="text"
@@ -331,6 +364,7 @@ export default function R03Page() {
                   <input
                     className="r03Input"
                     value={row.titolo}
+                    readOnly={IS_READONLY}
                     onChange={(e) =>
                       updateRow(row.id, "titolo", e.target.value)
                     }
@@ -340,6 +374,7 @@ export default function R03Page() {
                   <input
                     className="r03Input"
                     value={row.autore}
+                    readOnly={IS_READONLY}
                     onChange={(e) =>
                       updateRow(row.id, "autore", e.target.value)
                     }
@@ -349,6 +384,7 @@ export default function R03Page() {
                   <input
                     className="r03Input r03InputSmall"
                     value={row.anno}
+                    readOnly={IS_READONLY}
                     onChange={(e) => updateRow(row.id, "anno", e.target.value)}
                   />
                 </td>
@@ -356,6 +392,7 @@ export default function R03Page() {
                   <input
                     className="r03Input"
                     value={row.categorie}
+                    readOnly={IS_READONLY}
                     onChange={(e) =>
                       updateRow(row.id, "categorie", e.target.value)
                     }
@@ -366,6 +403,7 @@ export default function R03Page() {
                   <input
                     className="r03Input"
                     value={row.macro_principale}
+                    readOnly={IS_READONLY}
                     onChange={(e) =>
                       updateRow(row.id, "macro_principale", e.target.value)
                     }
@@ -375,6 +413,7 @@ export default function R03Page() {
                   <input
                     className="r03Input"
                     value={row.editore}
+                    readOnly={IS_READONLY}
                     onChange={(e) =>
                       updateRow(row.id, "editore", e.target.value)
                     }
@@ -384,6 +423,7 @@ export default function R03Page() {
                   <select
                     className="r03Select"
                     value={row.stato}
+                    disabled={IS_READONLY}
                     onChange={(e) => updateRow(row.id, "stato", e.target.value)}
                   >
                     {STATO_OPTIONS.map((opt) => (
@@ -397,6 +437,7 @@ export default function R03Page() {
                   <input
                     type="checkbox"
                     checked={row.preferito === "1"}
+                    disabled={IS_READONLY}
                     onChange={(e) =>
                       updateRow(
                         row.id,
@@ -410,18 +451,21 @@ export default function R03Page() {
                   <input
                     className="r03Input"
                     value={row.note}
+                    readOnly={IS_READONLY}
                     onChange={(e) => updateRow(row.id, "note", e.target.value)}
                   />
                 </td>
                 <td className="r03CenterCell">
-                  <button
-                    type="button"
-                    className="r03DeleteButton"
-                    onClick={() => deleteRow(row.id, row.titolo)}
-                    aria-label={`Elimina ${row.titolo}`}
-                  >
-                    🗑
-                  </button>
+                  {!IS_READONLY ? (
+                    <button
+                      type="button"
+                      className="r03DeleteButton"
+                      onClick={() => deleteRow(row.id, row.titolo)}
+                      aria-label={`Elimina ${row.titolo}`}
+                    >
+                      🗑
+                    </button>
+                  ) : null}
                 </td>
               </tr>
             ))}
@@ -490,6 +534,18 @@ export default function R03Page() {
             BlinkMacSystemFont,
             "Segoe UI",
             sans-serif;
+        }
+        .r03ReadonlyBanner {
+          max-width: 1000px;
+          margin: 0 auto 16px;
+          padding: 12px 16px;
+          border-radius: 14px;
+          background: #fff7ed;
+          border: 1px solid #fed7aa;
+          color: #9a3412;
+          font-size: 13px;
+          font-weight: 700;
+          line-height: 1.5;
         }
         .r03Hero {
           max-width: 1000px;
