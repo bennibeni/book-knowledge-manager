@@ -46,6 +46,40 @@ function CoverPlaceholder({ titolo }) {
   );
 }
 
+// Le pagine dell'app puntano sempre alla thumbnail compressa in
+// public/covers-web/ (generata con `npm run generate-cover-thumbs` a
+// partire da public/covers/), mai alla copertina a piena risoluzione:
+// così locale e online mostrano esattamente le stesse immagini, ed è
+// public/covers-web/ (piccola, poche decine di MB) ad essere pushata su
+// GitHub — non public/covers/ (piena risoluzione, centinaia di MB,
+// esclusa da .gitignore).
+function coverWebSrc(coverFile) {
+  if (!coverFile) return null;
+  const base = coverFile.split("/").pop();
+  const stem = base.replace(/\.[^.]+$/, "");
+  return `/covers-web/${stem}.jpg`;
+}
+
+function CoverImage({ coverFile, titolo, className, loading }) {
+  const [failed, setFailed] = useState(false);
+  const src = coverWebSrc(coverFile);
+
+  if (!src || failed) {
+    return <CoverPlaceholder titolo={titolo} />;
+  }
+
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      className={className}
+      src={src}
+      alt={`Copertina di ${titolo}`}
+      loading={loading}
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
 function BookModal({ book, onClose }) {
   useEffect(() => {
     function handleKey(e) {
@@ -74,15 +108,7 @@ function BookModal({ book, onClose }) {
         </button>
         <div className="r05ModalBody">
           <div className="r05ModalCover">
-            {book.coverFile ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={`/${book.coverFile}`}
-                alt={`Copertina di ${book.titolo}`}
-              />
-            ) : (
-              <CoverPlaceholder titolo={book.titolo} />
-            )}
+            <CoverImage coverFile={book.coverFile} titolo={book.titolo} />
           </div>
           <div className="r05ModalInfo">
             <h2 className="r05ModalTitle">{book.titolo}</h2>
@@ -396,17 +422,12 @@ export default function R05Page() {
                 onClick={() => setSelectedBook(book)}
               >
                 <div className="r05CoverWrap">
-                  {book.coverFile ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      className="r05CoverImg"
-                      src={`/${book.coverFile}`}
-                      alt={`Copertina di ${book.titolo}`}
-                      loading="lazy"
-                    />
-                  ) : (
-                    <CoverPlaceholder titolo={book.titolo} />
-                  )}
+                  <CoverImage
+                    coverFile={book.coverFile}
+                    titolo={book.titolo}
+                    className="r05CoverImg"
+                    loading="lazy"
+                  />
                   {isDuplicate ? (
                     <span className="r05DuplicateBadge">⚠️ Duplicato</span>
                   ) : null}

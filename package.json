@@ -10,6 +10,7 @@
     "classify-books": "python src/app/R01/classify_desktop_ebooks.py",
     "check-integrity": "python src/app/R04/check_corrupted_ebooks.py",
     "extract-covers": "python src/app/R05/estrai_copertine.py",
+    "generate-cover-thumbs": "python src/app/R05/genera_copertine_web.py",
     "sync-kobo": "python src/app/R06/sync_kobo_vacanze.py"
   },
   "dependencies": {

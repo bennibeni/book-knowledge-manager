@@ -7,3 +7,7 @@ output/
 .DS_Store
 public/covers/*
 !public/covers/.gitkeep
+
+# Le thumbnail compresse in covers-web/ (generate con
+# `npm run generate-cover-thumbs`) vanno invece committate: sono l'unica
+# versione delle copertine servita online.
