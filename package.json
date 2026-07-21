@@ -1,0 +1,20 @@
+{
+  "name": "book-knowledge-manager",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "classify-books": "python src/app/R01/classify_desktop_ebooks.py",
+    "check-integrity": "python src/app/R04/check_corrupted_ebooks.py",
+    "extract-covers": "python src/app/R05/estrai_copertine.py",
+    "sync-kobo": "python src/app/R06/sync_kobo_vacanze.py"
+  },
+  "dependencies": {
+    "next": "^14.2.5",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  }
+}

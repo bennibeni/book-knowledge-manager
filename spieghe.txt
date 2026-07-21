@@ -1,0 +1,14 @@
+Book Knowledge Manager
+
+Un'applicazione web (Next.js) per organizzare, esplorare e mantenere una libreria personale di ebook di grandi dimensioni (migliaia di file EPUB/PDF), nata per gestire la tua collezione su Desktop e sincronizzarla con un e-reader.
+
+Struttura: sei moduli indipendenti (R01-R06), ciascuno con un proprio script Python che elabora i file e, dove serve, una pagina web che ne mostra i risultati:
+
+R01 — Catalogo: classifica automaticamente i libri per macro-categoria/categoria in base a titolo/autore/nome file, con ricerca full-text, filtri, rilevamento duplicati (per titolo simile o copertina identica) e pannello di dettaglio.
+R02 — Vista per categoria: naviga la libreria ad albero (macro-categoria ? categoria ? libri).
+R03 — Editor JSON: modifica/aggiungi/elimina libri direttamente, con salvataggio su disco o esportazione.
+R04 — Controllo integrità: individua file PDF/EPUB corrotti, mancanti o sospetti.
+R05 — Copertine: estrae ed espone in galleria le copertine incorporate negli EPUB.
+R06 — Sync e-reader: sincronizza una selezione della libreria (per lingua, escludendo alcune cartelle) verso una cartella dedicata a un e-reader, evitando duplicati con un archivio già esistente.
+
+Design: ogni pagina legge/scrive dati JSON condivisi in src/app/data/; gli script Python (eseguibili anche da riga di comando via npm run ...) fanno tutto il lavoro pesante di scansione ed elaborazione dei file reali sul Desktop, mentre l'interfaccia web offre ricerca, filtri e modifica comoda. Tutto è pensato per essere rigenerabile: i file LIBRI* sul Desktop restano sempre la fonte di verità, il progetto è la vista organizzata sopra di essi.
