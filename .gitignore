@@ -2,6 +2,7 @@ node_modules/
 .next/
 out/
 output/
+__pycache__/
 *.log
 .env*.local
 .DS_Store
