@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import posixpath
 import re
 from pathlib import Path
@@ -11,6 +12,38 @@ from xml.etree import ElementTree
 import zipfile
 
 Row: TypeAlias = dict[str, object]
+
+
+def windows_long_path(path: Path) -> str:
+    """Restituisce un path robusto su Windows per nomi lunghi (> 260
+    caratteri, il classico limite MAX_PATH): aggiunge il prefisso \\?\
+    quando serve. Stesso meccanismo usato in check_corrupted_ebooks.py."""
+    raw = str(path)
+    if os.name != "nt":
+        return raw
+    if raw.startswith("\\\\?\\"):
+        return raw
+    absolute = str(path.resolve())
+    if absolute.startswith("\\\\"):
+        # UNC path: \\server\share -> \\?\UNC\server\share
+        return "\\\\?\\UNC\\" + absolute.lstrip("\\")
+    return "\\\\?\\" + absolute
+
+
+def path_exists(path: Path) -> bool:
+    try:
+        if path.exists():
+            return True
+    except OSError:
+        pass
+    try:
+        return os.path.exists(windows_long_path(path))
+    except OSError:
+        return False
+
+
+def open_binary(path: Path):
+    return open(windows_long_path(path), "rb")
 
 # Cartella dati condivisa: src/app/data/, la stessa letta/scritta da tutti
 # gli altri script. Qui lo script LEGGE ebooks_classificati.json come
@@ -200,7 +233,7 @@ def find_cover_href(archive: zipfile.ZipFile, opf_path: str, opf_xml: bytes) -> 
 
 def extract_cover_bytes(path: Path) -> tuple[bytes, str] | None:
     try:
-        with zipfile.ZipFile(path) as archive:
+        with open_binary(path) as handle, zipfile.ZipFile(handle) as archive:
             opf_path = find_opf_path(archive)
             cover_path = None
 
@@ -396,7 +429,7 @@ def main() -> None:
             )
             continue
 
-        if not path.exists():
+        if not path_exists(path):
             rows.append(
                 {
                     "id_libro": book_id,
